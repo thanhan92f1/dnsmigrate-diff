@@ -2,6 +2,8 @@
 package dnstest
 
 import (
+	"fmt"
+	"math/rand"
 	"net"
 	"strings"
 	"sync"
@@ -56,12 +58,18 @@ func Start(t testing.TB, origin, zone string, opts Options) *Server {
 	var pc net.PacketConn
 	var l net.Listener
 	var err error
-	// The TCP port is chosen first: on Windows large TCP port ranges can be
-	// reserved, so picking a UDP port and reusing it for TCP often fails.
-	for i := 0; i < 50; i++ {
-		l, err = net.Listen("tcp", "127.0.0.1:0")
+	// UDP and TCP must share one port. On Windows large port ranges can be
+	// reserved for one protocol only, and the OS hands out ephemeral ports
+	// sequentially, so after a few failures random ports outside the
+	// ephemeral range are tried as well.
+	for i := 0; i < 200; i++ {
+		addr := "127.0.0.1:0"
+		if i%2 == 1 {
+			addr = fmt.Sprintf("127.0.0.1:%d", 20000+rand.Intn(20000))
+		}
+		l, err = net.Listen("tcp", addr)
 		if err != nil {
-			t.Fatalf("dnstest: listen tcp: %v", err)
+			continue
 		}
 		pc, err = net.ListenPacket("udp", l.Addr().String())
 		if err == nil {
@@ -70,7 +78,7 @@ func Start(t testing.TB, origin, zone string, opts Options) *Server {
 		_ = l.Close()
 	}
 	if err != nil {
-		t.Fatalf("dnstest: listen udp: %v", err)
+		t.Fatalf("dnstest: no port free for both UDP and TCP: %v", err)
 	}
 	s.Addr = l.Addr().String()
 
