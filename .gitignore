@@ -1,0 +1,6 @@
+/dist/
+/dnsmigrate-diff
+/dnsmigrate-diff.exe
+*.test
+*.out
+coverage.*
