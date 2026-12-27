@@ -28,7 +28,9 @@ jobs:
         with:
           go-version: ${{ matrix.go }}
       - run: go vet ./...
-      - run: go test -race -count=1 -coverprofile=coverage.out ./...
+      - name: go test
+        shell: bash
+        run: go test -race -count=1 -coverprofile=coverage.out ./...
       - name: Coverage
         shell: bash
         run: go tool cover -func=coverage.out | tail -n 1

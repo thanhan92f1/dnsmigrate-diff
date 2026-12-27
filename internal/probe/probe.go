@@ -168,14 +168,14 @@ func Classify(r *dns.Msg, name string, qtype uint16) Response {
 			continue
 		}
 		t := rr.Header().Rrtype
-		switch {
-		case t == qtype:
+		switch t {
+		case qtype:
 			resp.Records = append(resp.Records, rr)
-		case t == dns.TypeCNAME:
+		case dns.TypeCNAME:
 			if c, ok := rr.(*dns.CNAME); ok {
 				resp.CNAME = c
 			}
-		case t == dns.TypeRRSIG:
+		case dns.TypeRRSIG:
 			if sig, ok := rr.(*dns.RRSIG); ok && sig.TypeCovered == qtype {
 				resp.Signed = true
 			}
@@ -293,12 +293,13 @@ func (c *Client) Query(ctx context.Context, srv Server, name string, qtype uint1
 	if ctx.Err() == nil && (err != nil || r == nil || r.Truncated) {
 		tcp = true
 		tr, terr := c.exchange(ctx, "tcp", m, srv.Addr)
-		if terr == nil {
+		switch {
+		case terr == nil:
 			r, err = tr, nil
-		} else if err == nil {
+		case err == nil:
 			// UDP gave a truncated answer but TCP failed: report the TCP failure.
 			err = fmt.Errorf("truncated over UDP, TCP failed: %w", terr)
-		} else {
+		default:
 			err = fmt.Errorf("udp: %w; tcp: %w", err, terr)
 		}
 	}

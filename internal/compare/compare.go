@@ -569,7 +569,7 @@ func (r *run) compareAnswers(name string, qtype uint16, group string, base, othe
 		}
 	default:
 		f.Severity, f.Kind = Difference, KindDifferent
-		if base.state == other.state && base.state == probe.StateData {
+		if base.state == probe.StateData && other.state == probe.StateData {
 			removed, added := base.set.Diff(other.set)
 			f.Message = fmt.Sprintf("records differ: %d only at baseline, %d only here", len(removed), len(added))
 		} else {

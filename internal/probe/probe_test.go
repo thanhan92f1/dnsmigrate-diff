@@ -262,7 +262,8 @@ func TestRateLimit(t *testing.T) {
 
 func TestClientRateLimiterPerServer(t *testing.T) {
 	c := &Client{Rate: 10}
-	if c.limiter("192.0.2.1:53") != c.limiter("192.0.2.1:53") {
+	first, again := c.limiter("192.0.2.1:53"), c.limiter("192.0.2.1:53")
+	if first != again {
 		t.Fatal("limiter not reused for the same server")
 	}
 	if c.limiter("192.0.2.1:53") == c.limiter("192.0.2.2:53") {
