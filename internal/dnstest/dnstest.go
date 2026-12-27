@@ -56,21 +56,23 @@ func Start(t testing.TB, origin, zone string, opts Options) *Server {
 	var pc net.PacketConn
 	var l net.Listener
 	var err error
-	for i := 0; i < 20; i++ {
-		pc, err = net.ListenPacket("udp", "127.0.0.1:0")
+	// The TCP port is chosen first: on Windows large TCP port ranges can be
+	// reserved, so picking a UDP port and reusing it for TCP often fails.
+	for i := 0; i < 50; i++ {
+		l, err = net.Listen("tcp", "127.0.0.1:0")
 		if err != nil {
-			t.Fatalf("dnstest: listen udp: %v", err)
+			t.Fatalf("dnstest: listen tcp: %v", err)
 		}
-		l, err = net.Listen("tcp", pc.LocalAddr().String())
+		pc, err = net.ListenPacket("udp", l.Addr().String())
 		if err == nil {
 			break
 		}
-		_ = pc.Close()
+		_ = l.Close()
 	}
 	if err != nil {
-		t.Fatalf("dnstest: listen tcp: %v", err)
+		t.Fatalf("dnstest: listen udp: %v", err)
 	}
-	s.Addr = pc.LocalAddr().String()
+	s.Addr = l.Addr().String()
 
 	started := make(chan struct{}, 2)
 	notify := func() { started <- struct{}{} }
